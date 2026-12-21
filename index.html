@@ -131,7 +131,7 @@
 </div>
 
 <script type="module">
-import { ConvexClient, anyApi } from "https://esm.sh/convex@1.31.0/browser";
+import { ConvexClient } from "https://esm.sh/convex@1.31.0/browser";
 
 const CONVEX_URL = "https://tough-terrier-296.convex.cloud";
 const params = new URLSearchParams(location.search);
@@ -198,7 +198,7 @@ function render() {
     </article>`).join("");
 }
 
-client.onUpdate(anyApi.checks.list, { board }, (rows) => {
+client.onUpdate("checks:list", { board }, (rows) => {
   checks = rows || [];
   render();
 }, (err) => {
@@ -213,7 +213,7 @@ $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("addBtn").disabled = true; setStatus("addStatus", "Adding…");
   try {
-    await client.mutation(anyApi.checks.add, {
+    await client.mutation("checks:add", {
       board,
       title: $("title").value,
       category: $("category").value,
@@ -231,7 +231,7 @@ $("addForm").addEventListener("submit", async (e) => {
 $("starterBtn").addEventListener("click", async () => {
   $("starterBtn").disabled = true; setStatus("addStatus", "Adding starter checklist…");
   try {
-    const n = await client.mutation(anyApi.checks.addStarter, { board });
+    const n = await client.mutation("checks:addStarter", { board });
     setStatus("addStatus", "Added " + n + " starter checks.");
   } catch (err) {
     reportError(err, "checks.addStarter");
@@ -245,11 +245,11 @@ $("list").addEventListener("click", async (e) => {
   try {
     if (statusBtn) {
       statusBtn.disabled = true;
-      await client.mutation(anyApi.checks.setStatus, { id: statusBtn.dataset.id, status: statusBtn.dataset.status });
+      await client.mutation("checks:setStatus", { id: statusBtn.dataset.id, status: statusBtn.dataset.status });
     } else if (removeBtn) {
       if (!confirm("Delete this check?")) return;
       removeBtn.disabled = true;
-      await client.mutation(anyApi.checks.remove, { id: removeBtn.dataset.remove });
+      await client.mutation("checks:remove", { id: removeBtn.dataset.remove });
     }
   } catch (err) {
     reportError(err, "checks.update");
@@ -276,7 +276,7 @@ $("glitchForm").addEventListener("submit", async (e) => {
   if (!message) return;
   $("glitchBtn").disabled = true; setStatus("glitchStatus", "Sending…");
   try {
-    await client.mutation(anyApi.checks.reportGlitch, { board, message });
+    await client.mutation("checks:reportGlitch", { board, message });
     if (window.Sentry && Sentry.captureMessage) Sentry.captureMessage("ShipCheck glitch report: " + message, "warning");
     $("glitch").value = "";
     setStatus("glitchStatus", "Thanks — report saved and sent to Sentry.");
