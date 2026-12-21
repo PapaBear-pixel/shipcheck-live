@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ShipCheck Live — pre-launch QA &amp; security checklist</title>
+<meta name="description" content="A realtime pre-launch QA and security checklist board for indie and AI builders, built with Convex and Sentry for Build Break Week 2." />
+<script src="https://js.sentry-cdn.com/4cf2f9edc7d04fc9450fedbc4c47c643.min.js" crossorigin="anonymous"></script>
+<script>
+  window.Sentry && Sentry.onLoad(function () {
+    Sentry.init({ tracesSampleRate: 0.2, environment: "production" });
+  });
+</script>
+<style>
+  :root{--bg:#0b1020;--panel:#141b33;--panel2:#1a2342;--ink:#eef2ff;--muted:#a9b4d6;--line:#2a3560;--accent:#ffb703;--accent2:#4cc9f0;--good:#52d273;--warn:#ffb703;--bad:#ff6b6b;--radius:16px}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 15% -5%,#24306b 0,transparent 60%),radial-gradient(900px 500px at 95% 0,#4a2c6d 0,transparent 55%),var(--bg);color:var(--ink)}
+  a{color:var(--accent2)} .wrap{max-width:1120px;margin:0 auto;padding:28px 18px 64px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+  .kicker{letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-size:12px;font-weight:700}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.02;margin:6px 0 10px} h2{font-size:20px;margin:0 0 12px} p.lead{color:var(--muted);max-width:680px;font-size:17px;line-height:1.55;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}.badge{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:7px 11px;border-radius:999px;font-size:13px;color:var(--muted)} .badge b{color:var(--ink)}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start} @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  label{display:block;font-size:13px;font-weight:650;color:var(--muted);margin:12px 0 6px} label:first-of-type{margin-top:0}
+  input,select,textarea{width:100%;background:#0d1430;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit} input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px} button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:750;background:var(--accent);color:#201600} button.secondary{background:#232e57;color:var(--ink);border:1px solid var(--line)} button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 10px;font-size:13px} button:disabled{opacity:.55;cursor:wait}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px} .hint{color:var(--muted);font-size:13px;line-height:1.5} .status{min-height:22px;color:var(--accent2);font-size:14px;margin-top:10px} .status.error{color:var(--bad)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px} @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:13px}.stat strong{font-size:28px;display:block}.stat span{color:var(--muted);font-size:13px}
+  .bar{height:12px;background:#0d1430;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 0 16px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--good));transition:width .35s}
+  .filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-bottom:14px} @media(max-width:640px){.filters{grid-template-columns:1fr}}
+  .check{border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:14px;padding:14px;margin-bottom:10px}.check.done{opacity:.72}.check h3{margin:0 0 7px;font-size:16px;line-height:1.4}.check.done h3{text-decoration:line-through}
+  .meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.pill{font-size:12px;font-weight:750;border-radius:999px;padding:4px 8px;background:#232e57;color:var(--muted)} .pill.Blocker{background:#5a1f2b;color:#ffb3ba}.pill.High{background:#5a4310;color:#ffd97a}.pill.Medium{background:#243a6b;color:#a9cdf5}.pill.Low{background:#24402f;color:#a7e8bd}.pill.Done{background:#1e4d2e;color:#a7e8bd}.pill.Checking{background:#5a4310;color:#ffd97a}
+  .check .actions{margin-top:11px}.empty{border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--muted)}
+  footer{color:var(--muted);font-size:14px;line-height:1.6;margin-top:26px} code{background:#0d1430;border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">Build Break · Week 2</div>
+      <h1>ShipCheck Live</h1>
+      <p class="lead">A realtime pre-launch checklist for indie and AI builders. Add the security, QA, accessibility, and launch checks you must pass before you ship — then watch your team clear them live, from any browser.</p>
+    </div>
+    <div class="badges" aria-label="Stack">
+      <span class="badge">Backend <b>Convex</b></span>
+      <span class="badge">Errors <b>Sentry</b></span>
+      <span class="badge">Board <b id="boardBadge">demo</b></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section class="card" aria-labelledby="addTitle">
+        <h2 id="addTitle">Add a check</h2>
+        <form id="addForm">
+          <label for="title">What must be verified?</label>
+          <input id="title" maxlength="140" required placeholder="e.g. Password reset link expires after use" />
+          <div class="row">
+            <div>
+              <label for="category">Category</label>
+              <select id="category">
+                <option>Security</option><option selected>QA</option><option>Accessibility</option><option>Performance</option><option>Launch</option>
+              </select>
+            </div>
+            <div>
+              <label for="severity">Severity</label>
+              <select id="severity">
+                <option>Blocker</option><option>High</option><option selected>Medium</option><option>Low</option>
+              </select>
+            </div>
+          </div>
+          <label for="owner">Owner (display name)</label>
+          <input id="owner" maxlength="40" placeholder="Unassigned" />
+          <div class="actions">
+            <button type="submit" id="addBtn">Add check</button>
+            <button type="button" class="secondary" id="starterBtn">Add starter checklist</button>
+          </div>
+          <div class="status" id="addStatus" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top:18px" aria-labelledby="boardTitle">
+        <h2 id="boardTitle">Your board</h2>
+        <p class="hint">Boards are public and identified by a code in the URL. Pick a code, share the link, and everyone sees updates in realtime. Never enter secrets, passwords, or private data.</p>
+        <form id="boardForm">
+          <label for="boardCode">Board code</label>
+          <input id="boardCode" maxlength="40" pattern="[A-Za-z0-9_-]+" placeholder="my-launch" />
+          <div class="actions">
+            <button type="submit" class="secondary">Open board</button>
+            <button type="button" class="ghost" id="copyBtn">Copy board link</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" style="margin-top:18px" aria-labelledby="glitchTitle">
+        <h2 id="glitchTitle">Report a glitch</h2>
+        <p class="hint">Found something broken in ShipCheck itself? Report it here — it is saved to Convex and sent to Sentry for triage.</p>
+        <form id="glitchForm">
+          <label for="glitch">What went wrong?</label>
+          <textarea id="glitch" maxlength="240" rows="3" required placeholder="Steps, what you expected, what happened"></textarea>
+          <div class="actions"><button type="submit" class="secondary" id="glitchBtn">Send report</button></div>
+          <div class="status" id="glitchStatus" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+    </div>
+
+    <main class="card" aria-labelledby="listTitle">
+      <h2 id="listTitle">Launch checklist</h2>
+      <div class="stats">
+        <div class="stat"><strong id="statTotal">–</strong><span>Total checks</span></div>
+        <div class="stat"><strong id="statOpen">–</strong><span>Open</span></div>
+        <div class="stat"><strong id="statBlockers">–</strong><span>Open blockers</span></div>
+        <div class="stat"><strong id="statDone">–</strong><span>Done</span></div>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+      <p class="hint" id="readiness" aria-live="polite">Connecting to Convex…</p>
+      <div class="filters">
+        <div><label for="search">Search</label><input id="search" placeholder="Search checks or owners" /></div>
+        <div><label for="filterCategory">Category</label><select id="filterCategory"><option value="">All categories</option><option>Security</option><option>QA</option><option>Accessibility</option><option>Performance</option><option>Launch</option></select></div>
+        <div><label for="filterStatus">Status</label><select id="filterStatus"><option value="">All statuses</option><option>Open</option><option>Checking</option><option>Done</option></select></div>
+      </div>
+      <div id="list"><div class="empty">Loading checks from Convex…</div></div>
+    </main>
+  </div>
+
+  <footer>
+    Built by Peter C. Maduneme (<a href="https://github.com/PapaBear-pixel">@PapaBear-pixel</a>) for Build Break Week 2 with Convex realtime queries/mutations and Sentry error monitoring. Source: <a href="https://github.com/PapaBear-pixel/shipcheck-live">github.com/PapaBear-pixel/shipcheck-live</a>. Boards are public demos — do not enter secrets.
+  </footer>
+</div>
+
+<script type="module">
+import { ConvexClient, anyApi } from "https://esm.sh/convex@1.31.0/browser";
+
+const CONVEX_URL = "https://REPLACE_ME.convex.cloud";
+const params = new URLSearchParams(location.search);
+const board = (params.get("board") || "demo").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "demo";
+document.getElementById("boardBadge").textContent = board;
+document.getElementById("boardCode").value = board;
+
+const client = new ConvexClient(CONVEX_URL);
+let checks = [];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function setStatus(id, msg, isError) {
+  const el = $(id); el.textContent = msg || ""; el.classList.toggle("error", !!isError);
+}
+function reportError(err, context) {
+  console.error(context, err);
+  if (window.Sentry && Sentry.captureException) Sentry.captureException(err, { tags: { context } });
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const cat = $("filterCategory").value;
+  const st = $("filterStatus").value;
+  const total = checks.length;
+  const done = checks.filter((c) => c.status === "Done").length;
+  const open = checks.filter((c) => c.status !== "Done").length;
+  const blockers = checks.filter((c) => c.status !== "Done" && c.severity === "Blocker").length;
+  $("statTotal").textContent = total;
+  $("statOpen").textContent = open;
+  $("statBlockers").textContent = blockers;
+  $("statDone").textContent = done;
+  $("progress").style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+  $("readiness").textContent = !total
+    ? "No checks yet. Add the starter checklist or write your first check."
+    : blockers
+      ? blockers + " blocker" + (blockers === 1 ? "" : "s") + " still open — not ready to ship yet."
+      : done === total
+        ? "Every check is done. Ready to ship."
+        : Math.round((done / total) * 100) + "% done and no open blockers. Keep going.";
+
+  const visible = checks.filter((c) =>
+    (!cat || c.category === cat) &&
+    (!st || c.status === st) &&
+    (!q || (c.title + " " + c.owner + " " + c.category).toLowerCase().includes(q))
+  );
+  if (!visible.length) {
+    $("list").innerHTML = '<div class="empty">' + (total ? "No checks match these filters." : "This board is empty. Add a starter checklist to begin.") + "</div>";
+    return;
+  }
+  $("list").innerHTML = visible.map((c) => `
+    <article class="check ${c.status === "Done" ? "done" : ""}">
+      <h3>${esc(c.title)}</h3>
+      <div class="meta">
+        <span class="pill ${esc(c.severity)}">${esc(c.severity)}</span>
+        <span class="pill">${esc(c.category)}</span>
+        <span class="pill ${esc(c.status)}">${esc(c.status)}</span>
+        <span class="pill">Owner: ${esc(c.owner)}</span>
+      </div>
+      <div class="actions">
+        ${["Open", "Checking", "Done"].filter((s) => s !== c.status).map((s) => `<button type="button" class="ghost" data-status="${s}" data-id="${esc(c._id)}">Mark ${s}</button>`).join("")}
+        <button type="button" class="ghost" data-remove="${esc(c._id)}">Delete</button>
+      </div>
+    </article>`).join("");
+}
+
+client.onUpdate(anyApi.checks.list, { board }, (rows) => {
+  checks = rows || [];
+  render();
+}, (err) => {
+  reportError(err, "checks.list");
+  $("readiness").textContent = "Could not load checks. Please refresh.";
+  $("list").innerHTML = '<div class="empty">Connection problem — the error was reported to Sentry.</div>';
+});
+
+["search", "filterCategory", "filterStatus"].forEach((id) => $(id).addEventListener("input", render));
+
+$("addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("addBtn").disabled = true; setStatus("addStatus", "Adding…");
+  try {
+    await client.mutation(anyApi.checks.add, {
+      board,
+      title: $("title").value,
+      category: $("category").value,
+      severity: $("severity").value,
+      owner: $("owner").value,
+    });
+    $("title").value = "";
+    setStatus("addStatus", "Check added — it appears for everyone on this board.");
+  } catch (err) {
+    reportError(err, "checks.add");
+    setStatus("addStatus", "Could not add that check. Try again.", true);
+  } finally { $("addBtn").disabled = false; }
+});
+
+$("starterBtn").addEventListener("click", async () => {
+  $("starterBtn").disabled = true; setStatus("addStatus", "Adding starter checklist…");
+  try {
+    const n = await client.mutation(anyApi.checks.addStarter, { board });
+    setStatus("addStatus", "Added " + n + " starter checks.");
+  } catch (err) {
+    reportError(err, "checks.addStarter");
+    setStatus("addStatus", "Could not add the starter checklist.", true);
+  } finally { $("starterBtn").disabled = false; }
+});
+
+$("list").addEventListener("click", async (e) => {
+  const statusBtn = e.target.closest("[data-status]");
+  const removeBtn = e.target.closest("[data-remove]");
+  try {
+    if (statusBtn) {
+      statusBtn.disabled = true;
+      await client.mutation(anyApi.checks.setStatus, { id: statusBtn.dataset.id, status: statusBtn.dataset.status });
+    } else if (removeBtn) {
+      if (!confirm("Delete this check?")) return;
+      removeBtn.disabled = true;
+      await client.mutation(anyApi.checks.remove, { id: removeBtn.dataset.remove });
+    }
+  } catch (err) {
+    reportError(err, "checks.update");
+    alert("That update failed. Please try again.");
+    render();
+  }
+});
+
+$("boardForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const code = $("boardCode").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  if (code) location.search = "?board=" + encodeURIComponent(code);
+});
+
+$("copyBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(location.href); $("copyBtn").textContent = "Copied!"; }
+  catch { $("copyBtn").textContent = "Copy failed"; }
+  setTimeout(() => { $("copyBtn").textContent = "Copy board link"; }, 1800);
+});
+
+$("glitchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const message = $("glitch").value.trim();
+  if (!message) return;
+  $("glitchBtn").disabled = true; setStatus("glitchStatus", "Sending…");
+  try {
+    await client.mutation(anyApi.checks.reportGlitch, { board, message });
+    if (window.Sentry && Sentry.captureMessage) Sentry.captureMessage("ShipCheck glitch report: " + message, "warning");
+    $("glitch").value = "";
+    setStatus("glitchStatus", "Thanks — report saved and sent to Sentry.");
+  } catch (err) {
+    reportError(err, "checks.reportGlitch");
+    setStatus("glitchStatus", "Could not send that report. Try again.", true);
+  } finally { $("glitchBtn").disabled = false; }
+});
+</script>
+</body>
+</html>
