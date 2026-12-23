@@ -34,6 +34,6 @@ The Convex URL in `index.html` is public client configuration, not a secret.
 
 ## Built by
 
-Peter C. Maduneme ([@PapaBear-pixel](https://github.com/PapaBear-pixel)) — beginner JavaScript/TypeScript/Python, interested in AI security, app building, bug bounty, and QA.
+Peter C. Maduneme ([@PapaBear-pixel](https://github.com/PapaBear-pixel)) — AI security researcher and app builder focused on QA, bug bounty, and shipping checked software.
 
 See `hackathon.md` for the Build Break build log.
